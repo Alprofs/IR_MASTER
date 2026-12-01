@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IR Spectroscopy Master Pro - د. الكيمياء العضوية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- مكتبة الرسم البياني الحقيقية ومكتبة الاحتفال -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0F172A;
+            --surface-color: #1E293B;
+            --surface-card: #243248;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --accent-green: #10B981;
+            --accent-green-dark: #059669;
+            --accent-blue: #3B82F6;
+            --accent-blue-dark: #2563EB;
+            --accent-purple: #8B5CF6;
+            --accent-purple-dark: #7C3AED;
+            --accent-yellow: #F59E0B;
+            --danger: #EF4444;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Almarai', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 20px 20px 100px 20px;
+            flex-direction: column;
+            align-items: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+            overflow-y: auto;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        #home-screen {
+            justify-content: center;
+            text-align: center;
+        }
+
+        .title {
+            font-size: 34px;
+            font-weight: 800;
+            margin-bottom: 5px;
+            background: linear-gradient(135deg, #60A5FA, #A78BFA);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 16px;
+            margin-bottom: 30px;
+            max-width: 500px;
+            line-height: 1.6;
+        }
+
+        .btn-main {
+            width: 90%;
+            max-width: 440px;
+            color: white;
+            padding: 18px;
+            margin: 10px 0;
+            border-radius: 16px;
+            border: none;
+            font-size: 19px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-quiz { background-color: var(--accent-green); box-shadow: 0 6px 0 var(--accent-green-dark); }
+        .btn-review { background-color: var(--accent-purple); box-shadow: 0 6px 0 var(--accent-purple-dark); }
+        .btn-main:active { transform: translateY(6px); box-shadow: 0 0 0 transparent; }
+
+        /* Review Styles */
+        .review-container {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding-bottom: 40px;
+        }
+
+        .review-card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 22px;
+            line-height: 1.8;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+        }
+
+        .review-card h3 {
+            color: #93C5FD;
+            margin-top: 0;
+            font-size: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            background-color: var(--accent-yellow);
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .code-box {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #0B1120;
+            padding: 10px 14px;
+            border-radius: 8px;
+            color: #38BDF8;
+            direction: ltr;
+            text-align: left;
+            margin: 8px 0;
+            font-size: 14px;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        /* Quiz Header & Layout */
+        .quiz-header {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar-bg {
+            flex-grow: 1;
+            height: 12px;
+            background: #334155;
+            border-radius: 10px;
+            margin: 0 15px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--accent-yellow);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .close-btn {
+            color: var(--danger);
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #round-info {
+            color: #60A5FA;
+            font-weight: 800;
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        /* Spectrum Chart Container */
+        .chart-box {
+            width: 100%;
+            max-width: 850px;
+            background: #FFFFFF;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            display: none; /* Only visible on chart questions */
+        }
+
+        .question-box {
+            width: 100%;
+            max-width: 850px;
+            padding: 18px;
+            font-size: 18px;
+            font-weight: 700;
+            background: var(--surface-color);
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            margin-bottom: 15px;
+            direction: ltr;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .options-container {
+            width: 100%;
+            max-width: 850px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 600px) {
+            .options-container { grid-template-columns: 1fr 1fr; }
+        }
+
+        .option-btn {
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            background: var(--surface-card);
+            color: var(--text-main);
+            box-shadow: 0 4px 0 #182234;
+            cursor: pointer;
+            direction: ltr;
+            text-align: left;
+            transition: all 0.1s ease-in-out;
+        }
+
+        .option-btn.active-click:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 transparent;
+        }
+
+        .option-btn.correct {
+            background: #064E3B !important;
+            border-color: var(--accent-green) !important;
+            color: #A7F3D0 !important;
+            box-shadow: 0 4px 0 #047857;
+            pointer-events: none;
+        }
+
+        .option-btn.wrong {
+            background: #7F1D1D !important;
+            border-color: var(--danger) !important;
+            color: #FECACA !important;
+            box-shadow: 0 4px 0 #991B1B;
+            pointer-events: none;
+        }
+
+        .option-btn.locked { pointer-events: none; opacity: 0.6; }
+
+        /* Explanation Box */
+        .explanation-box {
+            display: none;
+            width: 100%;
+            max-width: 850px;
+            margin-top: 15px;
+            padding: 18px;
+            background: #1E293B;
+            border: 2px solid #38BDF8;
+            border-radius: 14px;
+            direction: rtl;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .explanation-title {
+            font-weight: 800;
+            color: #38BDF8;
+            margin-bottom: 6px;
+            font-size: 17px;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .nav-btn {
+            width: 100%;
+            max-width: 440px;
+            color: white;
+            padding: 16px;
+            border-radius: 14px;
+            border: none;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            background: var(--accent-green);
+            box-shadow: 0 5px 0 var(--accent-green-dark);
+        }
+
+        .nav-btn:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: none; z-index: 200;
+            justify-content: center; align-items: center;
+        }
+
+        .dialog {
+            width: 90%; max-width: 420px; background: var(--surface-color);
+            border-radius: 24px; padding: 32px 24px; text-align: center;
+            border: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Home Screen -->
+    <div id="home-screen" class="screen active">
+        <div style="font-size: 54px; margin-bottom: 10px;">📉🔬</div>
+        <h1 class="title">IR Master Pro</h1>
+        <p class="subtitle">المحاكي الشامل لمطيافية الأشعة تحت الحمراء، الشارتات التفاعلية، وتريكات الامتحانات الصيدلانية</p>
+        
+        <button class="btn-main btn-review" onclick="openScreen('review-screen')">
+            <span>📚</span> ملخص التريكات والتفرقة الكاملة
+        </button>
+        <button class="btn-main btn-quiz" onclick="initQuiz()">
+            <span>🚀</span> بدء بنك الأسئلة (32 سؤال + شارتات حقيقية)
+        </button>
+    </div>
+
+    <!-- Review Screen -->
+    <div id="review-screen" class="screen">
+        <div class="quiz-header">
+            <span class="close-btn" onclick="openScreen('home-screen')">✕</span>
+            <h2 style="margin:0; font-size: 20px; color:#A78BFA;">مرجع فك شفرات الـ IR</h2>
+            <div style="width:28px;"></div>
+        </div>
+
+        <div class="review-container">
+            
+            <div class="review-card">
+                <h3><span>⚖️</span> 1. متى يظهر المركب في الـ IR؟ (شرط النشاط)</h3>
+                <p>عشان الجزيء يمتص فوتون الأشعة تحت الحمراء، <b>لازم يحصل تغير لحظي في عزم الازدواج القطبي (Net change in dipole moment)</b> أثناء الاهتزاز.</p>
+                <div class="code-box">IR-Inactive: N₂, O₂, H₂ (Homo-diatomic)</div>
+                <div class="code-box">IR-Inactive: H₃C-CH₃ (no C-C), H₂C=CH₂ (no C=C) due to symmetry!</div>
+                <p><span class="badge">سؤال امتحان</span> المركبات المتماثلة تماماً (Symmetric) مفيهاش تغير في القطبية، وبالتالي روابطها المتماثلة بتختفي من الجهاز ولا تظهر إطلاقاً!</p>
+            </div>
+
+            <div class="review-card">
+                <h3><span>📐</span> 2. قانون هوك (Hooke's Law) وترتيب الترددات</h3>
+                <p>التردد الموجي ($\bar{\nu}$) يعتمد على عاملين: <b>قوة الرابطة (K)</b>، و<b>كتلة الذرات المتصلة (Reduced Mass $m_r$)</b>:</p>
+                <div class="code-box">ν̄ ∝ √(K / mr)</div>
+                <ul>
+                    <li><b>عامل قوة الرابطة (K):</b> طردي مع التردد ومع نسبة الـ S-character:
+                        <br><b>C≡C (2150) > C=C (1650) > C-C (1200 cm⁻¹)</b>
+                    </li>
+                    <li><b>عامل كتلة الذرات ($m_r$):</b> عكسي مع التردد (الذرة الأخف تهتز أسرع بكثير):
+                        <br><b>C-H (3000) > C-C (1200) > C-O (1100) > C-Cl (750) > C-Br (650)</b>
+                    </li>
+                    <li><span class="badge">تلميح السلايد 33</span> <b>تدرج الهالوجينات:</b> 
+                        <br><b>C-F (1400-1000) > C-Cl (800-600) > C-Br (600-500) > C-I (~500 cm⁻¹)</b>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="review-card">
+                <h3><span>🗺️</span> 3. خريطة الـ 5 مناطق السحرية لفك أي شارت</h3>
+                <p>أي شارت في الدنيا نظرتك الأولى بتروح لـ 5 مناطق رئيسية من الشمال لليمين:</p>
+                <ul>
+                    <li><b>المنطقة 1 (3650 - 3200 cm⁻¹):</b> الروابط مع الهيدروجين:
+                        <ul>
+                            <li><b>الكحول والفينول (O-H):</b> قمة عريضة وناعمة جداً تشبه اللسان (Broad).</li>
+                            <li><b>الحمض الكربوكسيلي (COOH):</b> قمة "بطن حامل" ضخمة جداً تبدأ من 3200 وتنزل لحد 2500 وتغطي كل الـ C-H!</li>
+                            <li><b>الأمين الأولي (-NH₂):</b> قمتين حادتين (قرنين).</li>
+                            <li><b>الأمين الثانوي (-NH):</b> قمة واحدة حادة (قرن واحد).</li>
+                            <li><b>الأمين الثالثي (-N):</b> لا يظهر أي شيء في هذه المنطقة!</li>
+                            <li><b>الألكاين الطرفي (sp C-H):</b> قمة حادة جداً ورفيعة كالإبرة عند 3300 cm⁻¹.</li>
+                        </ul>
+                    </li>
+                    <li><b>المنطقة 2 (3100 - 2800 cm⁻¹):</b> خط الصفر الأهم (3000 cm⁻¹):
+                        <ul>
+                            <li><b>فوق الـ 3000 (3000-3100):</b> ده هيدروجين غير مشبع <b>sp² C-H</b> (ألكين أو حلقة بنزين).</li>
+                            <li><b>تحت الـ 3000 (2800-3000):</b> ده هيدروجين مشبع <b>sp³ C-H</b> (ألكان عادي).</li>
+                            <li><b>الألديهيد (Fermi Resonance):</b> قمتين صغيرين مميزين تحت الـ 3000 عند <b>2720 و 2820 cm⁻¹</b>.</li>
+                        </ul>
+                    </li>
+                    <li><b>المنطقة 3 (2300 - 2100 cm⁻¹):</b> الروابط الثلاثية:
+                        <ul>
+                            <li><b>النيتريل (-C≡N):</b> قمة قوية وحادة ومميزة عند <b>2240 - 2280 cm⁻¹</b>.</li>
+                            <li><b>الألكاين (-C≡C-):</b> قمة أضعف بكثير عند <b>2100 - 2200 cm⁻¹</b> (تختفي لو المركب متماثل).</li>
+                        </ul>
+                    </li>
+                    <li><b>المنطقة 4 (1850 - 1640 cm⁻¹):</b> منطقة ملوك الـ IR (الكربونيل C=O):
+                        <br>الرقم الطبيعي للكيتون هو <b>1715 cm⁻¹</b>، فكيف يتغير؟
+                        <ul>
+                            <li><b>يزداد الرقم:</b> إذا وجد ضغط حلقة (Ring Strain): السداسية (1715) < الخماسية (1751) < الرباعية (1775).</li>
+                            <li><b>يزداد الرقم:</b> مع السحب الكهربي العالي: Acid Chloride يصل لـ <b>1800-1815</b>، والأنهيدريد قمتين (1820 و 1760).</li>
+                            <li><b>يقل الرقم:</b> مع الرنين والترافق (Conjugation): لما C=O تمسك في C=C أو بنزين تنخفض إلى <b>1685-1690 cm⁻¹</b>.</li>
+                            <li><b>يقل الرقم:</b> في الأميد (Amide) بسبب رنين النيتروجين ينخفض بشدة إلى <b>1650-1680 cm⁻¹</b>.</li>
+                        </ul>
+                    </li>
+                    <li><b>المنطقة 5 (أقل من 1600 cm⁻¹):</b> بصمات حاسمة:
+                        <ul>
+                            <li><b>مجموعة النيترو (NO₂):</b> قمتين حادتين وعميقتين كالسيفين عند <b>1550 و 1350 cm⁻¹</b>.</li>
+                            <li><b>الـ Cis vs Trans:</b> الـ Trans يظهر اهتزازه عند <b>960 cm⁻¹</b> والـ Cis عند <b>690 cm⁻¹</b>.</li>
+                            <li><b>استبدال البنزين (Para):</b> يظهر قمة واضحة أعلى من <b>800 cm⁻¹</b>.</li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="review-card">
+                <h3><span>🧪</span> 4. تريكة التخفيف (Dilution Test) في الروابط الهيدروجينية</h3>
+                <p>كيف نفرق بين الرابطة الهيدروجينية الداخلية (Intra) والخارجية (Inter)؟</p>
+                <ul>
+                    <li><b>الخارجية (Intermolecular H-bond):</b> تحدث بين جزيء وجزيء آخر. عند إضافة مذيب خامل (التخفيف Dilution)، تتباعد الجزيئات وتتكسر الرابطة الهيدروجينية، فيتحول الطيف من عريض (Broad ~3300) إلى حاد جداً (Sharp Free OH > 3500 cm⁻¹).</li>
+                    <li><b>الداخلية (Intramolecular H-bond):</b> تحدث داخل نفس الجزيء (مثل o-Nitrophenol أو Salicylic acid)، <b>لا تتأثر إطلاقاً بالتخفيف</b> وتظل عريضة مهما خففت المحلول!</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-header">
+            <span class="close-btn" onclick="openScreen('home-screen')">✕</span>
+            <div class="progress-bar-bg"><div id="bar" class="progress-bar-fill"></div></div>
+            <div id="counter" style="font-weight: 800; min-width: 60px; direction: ltr; text-align: center;">0/0</div>
+        </div>
+
+        <div id="round-info">الجولة (1)</div>
+
+        <!-- Real Chart Canvas Container -->
+        <div class="chart-box" id="chart-wrapper">
+            <canvas id="irChartCanvas" height="110"></canvas>
+        </div>
+
+        <div class="question-box" id="q-txt"></div>
+        <div class="options-container" id="opt-box"></div>
+
+        <div class="explanation-box" id="exp-box">
+            <div class="explanation-title">💡 مفتاح وتحليل السؤال:</div>
+            <div id="exp-txt" style="line-height: 1.6; font-size: 15px;"></div>
+        </div>
+
+        <div style="margin-bottom: 75px;"></div>
+
+        <div class="footer">
+            <button id="next-btn" class="nav-btn" onclick="goNext()" style="display:none;">السؤال التالي ➔</button>
+        </div>
+    </div>
+
+    <!-- Win Dialog -->
+    <div id="win-overlay" class="overlay">
+        <div class="dialog">
+            <div style="font-size: 60px; margin-bottom: 10px;">🏆</div>
+            <h1 style="color: var(--accent-green); font-size: 32px; margin: 0 0 10px 0;">عبقري الأورجانيك!</h1>
+            <p style="font-size: 16px; color: var(--text-muted); margin-bottom: 25px;">أتممت بنك الأسئلة بالكامل وتغلبت على جميع التريكات والشارتات بنجاح.</p>
+            <button class="btn-main btn-quiz" style="width: 100%;" onclick="location.reload()">العودة للشاشة الرئيسية</button>
+        </div>
+    </div>
+
+    <script>
+        // === 32 دقيقة من الأسئلة المتدرجة (نظري، مقارنات، وشارتات تفاعلية حقيقية) ===
+        const allQuestions = [
+            // --- شارتات تفاعلية حقيقية (مكتبة Chart.js) ---
+            {
+                q: "1. Examine the FT-IR spectrum below. What is the identity of this compound?",
+                hasChart: true,
+                peaks: [
+                    { x: 1712, depth: 88, w: 22 }, // C=O
+                    { x: 2960, depth: 40, w: 25 }  // sp3 C-H
+                ],
+                broad: [
+                    { x: 2950, depth: 65, w: 320 } // Huge carboxylic acid belly!
+                ],
+                opts: ["Butanoic acid", "2-Butanone", "Butanol", "Ethyl acetate"],
+                correct: 0,
+                exp: "لاحظ وجود القمة الهائلة العريضة جداً (Carboxylic Belly) الممتدة من 2500 إلى 3200 cm⁻¹ مع قمة C=O قوية عند 1712 cm⁻¹؛ هذه البصمة لا تكون إلا لحمض كربوكسيلي (Butanoic acid)."
+            },
+            {
+                q: "2. Based on the functional group peaks in this spectrum, identify the compound:",
+                hasChart: true,
+                peaks: [
+                    { x: 3410, depth: 55, w: 18 }, // NH2 asymmetric
+                    { x: 3320, depth: 50, w: 18 }, // NH2 symmetric
+                    { x: 3020, depth: 30, w: 20 }, // sp2 C-H
+                    { x: 1610, depth: 60, w: 20 }, // aromatic C=C
+                    { x: 1500, depth: 55, w: 18 }
+                ],
+                opts: ["m-Toluidine (Primary amine)", "N-Methylaniline (Secondary amine)", "Phenol", "Benzamide"],
+                correct: 0,
+                exp: "القمم المزدوجة (Two peaks / قرنين) عند 3410 و 3320 cm⁻¹ مع غياب أي C=O تؤكد وجود مجموعة أمين أولي (-NH₂) في مركب أروماتي (m-Toluidine)."
+            },
+            {
+                q: "3. Identify the compound representing this spectrum:",
+                hasChart: true,
+                peaks: [
+                    { x: 3030, depth: 35, w: 18 }, // sp2 C-H
+                    { x: 1535, depth: 90, w: 25 }, // NO2 asymmetric
+                    { x: 1350, depth: 85, w: 22 }, // NO2 symmetric
+                    { x: 2920, depth: 25, w: 20 }
+                ],
+                opts: ["3-Nitrotoluene", "Toluene", "Benzonitrile", "3-Methylpyridine"],
+                correct: 0,
+                exp: "القمم العميقة جداً كالسيفين عند 1535 و 1350 cm⁻¹ هي العلامة المسجلة الحصرية لمجموعة النيترو (-NO₂)."
+            },
+            {
+                q: "4. What compound generates this characteristic FT-IR profile?",
+                hasChart: true,
+                peaks: [
+                    { x: 3310, depth: 82, w: 15 }, // Sharp sp C-H
+                    { x: 2960, depth: 75, w: 22 }, // sp3 C-H
+                    { x: 2125, depth: 40, w: 12 }  // C#C
+                ],
+                opts: ["1-Hexyne", "2-Hexyne", "1-Hexene", "Hexanenitrile"],
+                correct: 0,
+                exp: "قمة الإبرة الحادة العميقة جداً عند 3310 cm⁻¹ (sp C-H) متزامنة مع قمة الرابطة الثلاثية عند 2125 cm⁻¹ تؤكد أنه ألكاين طرفي (1-Hexyne). في 2-Hexyne المتماثل تختفي هذه القمم."
+            },
+            {
+                q: "5. Determine the molecule responsible for this spectrum:",
+                hasChart: true,
+                peaks: [
+                    { x: 3030, depth: 25, w: 18 },
+                    { x: 2930, depth: 30, w: 20 },
+                    { x: 1240, depth: 65, w: 25 }  // C-O
+                ],
+                broad: [
+                    { x: 3350, depth: 75, w: 110 } // Phenolic OH
+                ],
+                opts: ["m-Cresol", "m-Toluic acid", "m-Tolualdehyde", "Toluene"],
+                correct: 0,
+                exp: "القمة العريضة الناعمة (شكل اللسان) المتمركزة عند 3350 cm⁻¹ بدون أي قمة كربونيل (C=O) تدل على مجموعة هيدروكسيل فينولية (m-Cresol)."
+            },
+            {
+                q: "6. Notice the C=O peak in this spectrum. What ketone is this?",
+                hasChart: true,
+                peaks: [
+                    { x: 3060, depth: 30, w: 18 },
+                    { x: 1686, depth: 92, w: 22 }, // Conjugated C=O!
+                    { x: 1600, depth: 55, w: 20 }
+                ],
+                opts: ["Acetophenone (Conjugated)", "Acetone (Aliphatic)", "Cyclopentanone (Strained)", "Cyclobutanone"],
+                correct: 0,
+                exp: "قمة الكربونيل منخفضة إلى 1686 cm⁻¹ (أقل من الرقم القياسي 1715) بسبب الرنين والترافق (Conjugation) مع حلقة البنزين؛ لذا هو Acetophenone."
+            },
+            {
+                q: "7. Why is the C=O stretch in this cyclic ketone shifted to ~1750 cm⁻¹?",
+                hasChart: true,
+                peaks: [
+                    { x: 1750, depth: 88, w: 22 }, // 5-membered ring ketone
+                    { x: 2950, depth: 45, w: 25 }
+                ],
+                opts: ["Due to Ring Strain (5-membered ring)", "Due to Conjugation", "Due to Hydrogen bonding", "Due to heavy isotopic mass"],
+                correct: 0,
+                exp: "الضغط الحلقي (Ring Strain) في الحلقات الخماسية والرباعية يجعل زاوية الكربون تضيق ويزيد الـ s-character في رابطة C=O الخارجية، مما يقويها ويرفع التردد إلى 1750 cm⁻¹."
+            },
+            {
+                q: "8. Identify this compound showing an intense peak in the triple-bond region:",
+                hasChart: true,
+                peaks: [
+                    { x: 3060, depth: 25, w: 18 },
+                    { x: 2245, depth: 82, w: 16 }, // Nitrile C#N
+                    { x: 1600, depth: 50, w: 20 }
+                ],
+                opts: ["Benzonitrile", "Phenylacetylene", "Benzaldehyde", "Benzylamine"],
+                correct: 0,
+                exp: "الامتصاص القوي والحاد جداً عند 2245 cm⁻¹ يعبر عن رابطة النيتريل (-C≡N). الألكاين C≡C يكون أضعف بكثير من حيث الشدة."
+            },
+            {
+                q: "9. What compound matches this 'featureless' spectrum having only C-H stretches below 3000 cm⁻¹?",
+                hasChart: true,
+                peaks: [
+                    { x: 2960, depth: 75, w: 22 },
+                    { x: 2860, depth: 60, w: 20 },
+                    { x: 1465, depth: 45, w: 20 },
+                    { x: 1380, depth: 30, w: 18 }
+                ],
+                opts: ["Hexane", "1-Hexanol", "Hexanal", "1-Hexene"],
+                correct: 0,
+                exp: "الشارت لا يحتوي على أي مجموعة وظيفية: لا يوجد OH، لا يوجد C=O، وجميع قمم C-H تقع حصرياً تحت خط الـ 3000 cm⁻¹. هذا طيف ألكان هيدروكربوني مشبع (Hexane)."
+            },
+
+            // --- أسئلة نظرية ومقارنات وتريكات الدكتور ---
+            {
+                q: "10. In order for a molecule to absorb infrared radiation, what condition MUST be met?",
+                opts: ["Net change in dipole moment during vibration", "The molecule must be colored", "The molecule must possess an unpaired electron", "The molecule must be planar"],
+                correct: 0,
+                exp: "الشرط الفيزيائي الأساسي لامتصاص الـ IR هو حدوث تغير في عزم الازدواج القطبي أثناء الاهتزاز؛ لذلك الجزيئات المتماثلة مثل O2 و N2 تعتبر IR-inactive."
+            },
+            {
+                q: "11. Which of the following molecules will NOT show a stretching absorption band for its double bond in IR?",
+                opts: ["Symmetrical Ethene (H2C=CH2)", "Propene (CH3-CH=CH2)", "1-Butene", "Cyclohexene"],
+                correct: 0,
+                exp: "جزيء الإيثيلين المتماثل (H2C=CH2) لا يحدث فيه أي تغير في عزم الازدواج عند اهتزاز الرابطة المزدوجة المتماثلة، فتختفي تماماً (IR Inactive)."
+            },
+            {
+                q: "12. What is the wavenumber range of the 'Usable' (Analytical) infrared spectrum?",
+                opts: ["4000 to 666 cm⁻¹", "12800 to 4000 cm⁻¹", "200 to 10 cm⁻¹", "700 to 400 nm"],
+                correct: 0,
+                exp: "منطقة الـ Mid-IR المستخدمة في تشخيص وتحديد المجموعات الوظيفية تمتد من 4000 إلى 666 cm⁻¹ (أي من 2.5 إلى 15 ميكرومتر) - سلايد 15 حفظ."
+            },
+            {
+                q: "13. According to Hooke's Law, why does a C-H bond absorb at ~3000 cm⁻¹ while a C-C bond absorbs at ~1200 cm⁻¹?",
+                opts: ["Hydrogen has a much smaller mass than Carbon", "C-H bond has a much larger force constant (K)", "Hydrogen is more electronegative than Carbon", "C-H bond is longer than C-C bond"],
+                correct: 0,
+                exp: "كتلة الهيدروجين المخفضة (Reduced mass) صغيرة جداً، والتردد يتناسب عكسياً مع كتلة الذرات، فتكون اهتزازات الذرات الخفيفة ذات تردد وطاقة أعلى بكثير."
+            },
+            {
+                q: "14. Arrange the following carbon-halogen bonds in order of DECREASING frequency (Highest to Lowest):",
+                opts: ["C-F > C-Cl > C-Br > C-I", "C-I > C-Br > C-Cl > C-F", "C-Cl > C-F > C-Br > C-I", "C-F > C-Br > C-Cl > C-I"],
+                correct: 0,
+                exp: "مع زيادة كتلة الهالوجين من الفلور إلى اليود، تزداد الكتلة المخفضة فينخفض التردد: C-F (1400-1000) ثم C-Cl (800-600) ثم C-Br ثم C-I (~500)."
+            },
+            {
+                q: "15. How do you distinguish between an Intermolecular H-bond and an Intramolecular H-bond?",
+                opts: ["By dilution; Intermolecular bonds break while Intramolecular do not", "By increasing temperature only", "Intramolecular absorbs at >4000 cm⁻¹", "They give identical spectra under all conditions"],
+                correct: 0,
+                exp: "التخفيف بالمذيب (Dilution) يباعد بين الجزيئات فيكسر الروابط الهيدروجينية البينية (Inter)، بينما الروابط الداخلية (Intra) داخل نفس الجزيء لا تتأثر إطلاقاً بالتخفيف."
+            },
+            {
+                q: "16. Why does Salicylic acid absorb at ~1665 cm⁻¹ while p-hydroxybenzoic acid absorbs at ~1680 cm⁻¹?",
+                opts: ["Salicylic acid forms a strong Intramolecular H-bond with the carbonyl", "Salicylic acid has a higher molecular weight", "The para isomer has more resonance", "Phenol is acidic in the para position only"],
+                correct: 0,
+                exp: "حمض الساليسيليك يمتلك مجموعة OH في وضع الأورثو الملاصق للـ C=O مكوناً رابطة هيدروجينية داخلية حلقة سداسية (Chelate type)، مما يضعف الرابطة C=O ويخفض ترددها بدرجة أكبر."
+            },
+            {
+                q: "17. An organic compound has the formula C4H9N and shows NO peaks above 3000 cm⁻¹. It is likely a:",
+                opts: ["Tertiary amine (3ry)", "Primary amine (1ry)", "Secondary amine (2ry)", "Primary amide"],
+                correct: 0,
+                exp: "الأمين الثالثي (3ry amine) لا يمتلك أي ذرة هيدروجين متصلة بالنيتروجين (لا توجد رابطة N-H)، وبالتالي لا يمتص إطلاقاً في منطقة 3300-3500 cm⁻¹."
+            },
+            {
+                q: "18. Which functional group exhibits the HIGHEST carbonyl stretching frequency?",
+                opts: ["Acid Fluoride / Acid Chloride (~1815 cm⁻¹)", "Aliphatic Ester (~1740 cm⁻¹)", "Aliphatic Ketone (~1715 cm⁻¹)", "Amide (~1660 cm⁻¹-1685)"],
+                correct: 0,
+                exp: "هاليدات الأحماض تحتوي على هالوجين ذي سالبية كهربية فائقة، يسحب الإلكترونات بالحث (Inductive effect) فيقصر رابطة C=O ويزيد صلابتها وترددها إلى 1800-1850 cm⁻¹."
+            },
+            {
+                q: "19. In alkenes, how can you distinguish between Cis and Trans isomers using out-of-plane =C-H bending?",
+                opts: ["Trans isomer appears at ~960 cm⁻¹, while Cis appears at ~690 cm⁻¹", "Cis isomer appears at ~960 cm⁻¹, while Trans appears at ~690 cm⁻¹", "Both appear at exactly 1640 cm⁻¹", "Cis has two peaks, Trans has no peaks"],
+                correct: 0,
+                exp: "أيزومر الـ Trans يمتلك قمة انحناء C-H مميزة جداً عند 960 cm⁻¹، بينما الـ Cis يظهر عند 690 cm⁻¹ (سلايد 38 تأكيد الدكتور)."
+            },
+            {
+                q: "20. To confirm a PARA-disubstituted benzene ring, you should look for a characteristic band at:",
+                opts: ["> 800 cm⁻¹", "730-770 cm⁻¹", "690-730 cm⁻¹", "< 600 cm⁻¹"],
+                correct: 0,
+                exp: "الاستبدال البارا (Para) في حلقة البنزين يظهر برقم مميز أعلى من 800 cm⁻¹، بينما الأورثو بين 730-770 والميتا يعطي قمتين (سلايد 39)."
+            },
+            {
+                q: "21. A liquid sample for IR spectroscopy is typically mounted using plates made of:",
+                opts: ["NaCl (Sodium chloride)", "Glass", "Quartz", "Polyethylene"],
+                correct: 0,
+                exp: "الزجاج والكوارتز يمتصان الـ IR بشدة، لذا تستخدم أقراص مصنوعة من أملاح شفافة للأشعة مثل NaCl للعينات السائلة أو KBr للعينات الصلبة (سلايد 25)."
+            },
+            {
+                q: "22. The two distinct peaks at 2820 cm⁻¹ and 2720 cm⁻¹ are characteristic of which group?",
+                opts: ["Aldehyde C-H (Fermi Resonance)", "Carboxylic acid O-H", "Primary amine N-H", "Terminal alkyne C-H"],
+                correct: 0,
+                exp: "هاتان القمتان الصغيرتان هما البصمة القاطعة لهيدروجينة مجموعة الألديهيد وتعرف بظاهرة (Fermi Resonance)."
+            },
+            {
+                q: "23. Comparing Ester (R-COO-R') and Amide (R-CO-NH2), the Ester carbonyl absorbs at:",
+                opts: ["Higher frequency (~1740 cm⁻¹) than the Amide (~1660 cm⁻¹)", "Lower frequency than the Amide", "Identical frequency", "Neither absorbs in the IR"],
+                correct: 0,
+                exp: "الأكسجين في الإستر يسحب الإلكترونات فيرفع التردد (1740 cm⁻¹)، بينما في الأميد يحدث رنين قوي من النيتروجين يمنح رابطة C=O طابع الرابطة الأحادية فيخفض ترددها (<1700 cm⁻¹)."
+            },
+            {
+                q: "24. Free (non-hydrogen bonded) O-H stretch is observed in:",
+                opts: ["Gas phase or very dilute solutions in non-polar solvents (CCl4)", "Pure neat liquids", "Solid KBr pellets", "Concentrated solutions"],
+                correct: 0,
+                exp: "القمة الحادة للـ Free O-H (>3500 cm⁻¹) لا يمكن رؤيتها إلا في الحالة الغازية أو المحاليل شديدة التخفيف جداً في مذيب خامل مثل CCl4 لعدم وجود فرصة للتجاذب بين الجزيئات."
+            },
+            {
+                q: "25. Which bond has the STRONGEST absorption intensity (peak depth) in the IR spectrum?",
+                opts: ["C-F (Very Strong)", "C-C (Weak)", "C-H (Medium)", "C=C (Weak/Medium)"],
+                correct: 0,
+                exp: "شدة الامتصاص (عمق القمة) تعتمد على مقدار التغير في عزم الازدواج. رابطة C-F شديدة القطبية، لذا تعطي قمة عميقة جداً (Very strong)."
+            },
+            {
+                q: "26. Anhydrides typically show TWO carbonyl absorption bands because of:",
+                opts: ["Asymmetric and Symmetric stretching coupling", "Two different stereoisomers", "Hydrogen bonding", "Presence of impurities"],
+                correct: 0,
+                exp: "الأنهيدريدات (R-CO-O-CO-R) تحتوي على مجموعتي كربونيل متصلتين بنفس الأكسجين، فيهتزان معاً بشكل متماثل وغير متماثل منتجين قمتين عند ~1820 و ~1760 cm⁻¹."
+            },
+            {
+                q: "27. Where do you find the absorption for an aromatic ring C=C stretching?",
+                opts: ["Multiple bands between 1400 - 1600 cm⁻¹", "Single sharp peak at 1715 cm⁻¹", "Broad band at 2200 cm⁻¹", "Below 500 cm⁻¹"],
+                correct: 0,
+                exp: "حلقة البنزين تمتاز بظهور سلسلة من القمم الحادة الدقيقة المتتابعة في المدى من 1400 إلى 1600 cm⁻¹ (عادة عند 1600 و 1490 و 1450)."
+            },
+            {
+                q: "28. What is the wavenumber (ν̄) equivalent of a wavelength (λ) of 5 μm?",
+                opts: ["2000 cm⁻¹", "500 cm⁻¹", "4000 cm⁻¹", "1500 cm⁻¹"],
+                correct: 0,
+                exp: "التحويل: ν̄ = 10,000 / λ (in μm). وبالتالي: 10000 / 5 = 2000 cm⁻¹."
+            },
+            {
+                q: "29. Why does 2-indanone absorb at a higher frequency than β-tetralone?",
+                opts: ["2-indanone has a 5-membered strained ring, β-tetralone has a 6-membered ring", "2-indanone is conjugated", "β-tetralone has no carbonyl", "2-indanone forms intermolecular H-bonds"],
+                correct: 0,
+                exp: "كلاهما كيتونات غير مترافقة، لكن 2-indanone يقع الكربونيل داخل حلقة خماسية مضغوطة (Ring strain)، والضغط الحلقي يرفع التردد إلى 1745 مقارنة بـ 1715 في الحلقات السداسية."
+            },
+            {
+                q: "30. A spectrum shows a peak at 3030 cm⁻¹, 2950 cm⁻¹, and 1650 cm⁻¹. The compound contains:",
+                opts: ["Both sp² C-H, sp³ C-H, and an alkene C=C", "Only an aromatic ring", "A carboxylic acid", "A terminal alkyne"],
+                correct: 0,
+                exp: "فوق الـ 3000 يدل على sp² C-H، وتحت 3000 يدل على sp³ C-H، وقمة 1650 cm⁻¹ هي الرابطة المزدوجة C=C (ألكين)."
+            },
+            {
+                q: "31. In Mass Spectrometry vs IR Spectroscopy, IR deals with:",
+                opts: ["Absorption of electromagnetic radiation causing molecular vibrations", "Ionization and fragmentation of molecules", "Nuclear spin transitions in a magnetic field", "Ultraviolet electronic excitation"],
+                correct: 0,
+                exp: "الـ IR يعتمد على امتصاص الأشعة تحت الحمراء لإحداث اهتزازات جزيئية (Vibrations)، بينما الـ MS يعتمد على تكسير وتأين الجزيئات."
+            },
+            {
+                q: "32. Methyl chloroformate (CH3-O-CO-Cl) has its C=O stretching band at ~1780 cm⁻¹ because:",
+                opts: ["The electronegative Cl and O atoms exert strong electron withdrawal (Inductive effect)", "Chlorine causes ring strain", "Chlorine forms hydrogen bonds", "Resonance increases single bond character"],
+                correct: 0,
+                exp: "ذرة الكلور والأكسجين تسحبان الكثافة الإلكترونية بقوة (Inductive electron withdrawal)، مما يقصر رابطة C=O ويزيد ثابت القوة (K) ليرتفع التردد إلى 1780 cm⁻¹."
+            }
+        ];
+
+        let currentRoundQs = [];
+        let currentIndex = 0;
+        let answered = false;
+        let chartInstance = null;
+
+        function openScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function initQuiz() {
+            currentRoundQs = JSON.parse(JSON.stringify(allQuestions)).sort(() => Math.random() - 0.5);
+            currentIndex = 0;
+            openScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        // دالة توليد طيف FT-IR حقيقي بنمط المنحنيات العلمية
+        function generateRealisticIR(peaks = [], broad = []) {
+            const points = [];
+            // مسار الأطوال الموجية من 4000 إلى 500 خطوة بخطوة 10 cm-1
+            for (let x = 4000; x >= 500; x -= 10) {
+                // خط الأساس عند 96% مع تموجات طفيفة ونويز الجهاز
+                let baseline = 96 - 1.5 * Math.sin(x / 600);
+                let noise = (Math.random() - 0.5) * 1.2;
+                let transmittance = baseline + noise;
+
+                // القمم الحادة (Gaussian Dips)
+                peaks.forEach(p => {
+                    let diff = x - p.x;
+                    let dip = p.depth * Math.exp(-(diff * diff) / (2 * p.w * p.w));
+                    transmittance -= dip;
+                });
+
+                // القمم العريضة (Broad / Belly)
+                broad.forEach(b => {
+                    let diff = x - b.x;
+                    let dip = b.depth * Math.exp(-(diff * diff) / (2 * b.w * b.w));
+                    transmittance -= dip;
+                });
+
+                transmittance = Math.max(2, Math.min(100, transmittance));
+                points.push({ x: x, y: transmittance });
+            }
+            return points;
+        }
+
+        function renderChart(qData) {
+            const chartBox = document.getElementById('chart-wrapper');
+            if (!qData.hasChart) {
+                chartBox.style.display = 'none';
+                return;
+            }
+            chartBox.style.display = 'block';
+
+            const ctx = document.getElementById('irChartCanvas').getContext('2d');
+            const dataPoints = generateRealisticIR(qData.peaks || [], qData.broad || []);
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: '% Transmittance (%T)',
+                        data: dataPoints,
+                        borderColor: '#1E293B',
+                        borderWidth: 1.8,
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.15
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    animation: { duration: 500 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (c) => `ν̄: ${c.raw.x} cm⁻¹, %T: ${c.raw.y.toFixed(1)}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            min: 500,
+                            max: 4000,
+                            reverse: true, // المحور المقلوب العلمي المعتمد للـ IR!
+                            title: {
+                                display: true,
+                                text: 'Wavenumbers (cm⁻¹)',
+                                font: { weight: 'bold', size: 12 },
+                                color: '#0F172A'
+                            },
+                            ticks: {
+                                stepSize: 500,
+                                color: '#334155',
+                                font: { family: 'JetBrains Mono' }
+                            },
+                            grid: { color: '#E2E8F0' }
+                        },
+                        y: {
+                            min: 0,
+                            max: 105,
+                            title: {
+                                display: true,
+                                text: '% Transmittance',
+                                font: { weight: 'bold', size: 12 },
+                                color: '#0F172A'
+                            },
+                            ticks: { color: '#334155' },
+                            grid: { color: '#E2E8F0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadQuestion() {
+            answered = false;
+            let qData = currentRoundQs[currentIndex];
+
+            // تحديث شريط التقدم
+            document.getElementById('counter').innerText = `${currentIndex + 1} / ${currentRoundQs.length}`;
+            document.getElementById('bar').style.width = `${((currentIndex + 1) / currentRoundQs.length) * 100}%`;
+
+            // كتابة السؤال ورسم الشارت
+            document.getElementById('q-txt').innerHTML = qData.q;
+            renderChart(qData);
+
+            // تجهيز الاختيارات مع الحفاظ على الخلط
+            let optsBox = document.getElementById('opt-box');
+            optsBox.innerHTML = '';
+
+            let shuffledOpts = qData.opts.map((opt, i) => ({ text: opt, originalIndex: i }))
+                                       .sort(() => Math.random() - 0.5);
+
+            shuffledOpts.forEach(obj => {
+                let btn = document.createElement('div');
+                btn.className = 'option-btn active-click';
+                btn.innerText = obj.text;
+                btn.onclick = () => selectOption(btn, obj.originalIndex, qData.correct, qData.exp);
+                optsBox.appendChild(btn);
+            });
+
+            document.getElementById('exp-box').style.display = 'none';
+            document.getElementById('next-btn').style.display = 'none';
+        }
+
+        function selectOption(selectedBtn, chosenIdx, correctIdx, expTxt) {
+            if (answered) return;
+            answered = true;
+
+            let allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(btn => {
+                btn.classList.remove('active-click');
+                btn.classList.add('locked');
+            });
+
+            if (chosenIdx === correctIdx) {
+                selectedBtn.classList.add('correct');
+                currentRoundQs[currentIndex].passed = true;
+            } else {
+                selectedBtn.classList.add('wrong');
+                currentRoundQs[currentIndex].passed = false;
+                // إظهار الاختيار الصحيح تلقائياً
+                allBtns.forEach(btn => {
+                    if (btn.innerText === currentRoundQs[currentIndex].opts[correctIdx]) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            document.getElementById('exp-txt').innerText = expTxt;
+            document.getElementById('exp-box').style.display = 'block';
+            document.getElementById('next-btn').style.display = 'block';
+        }
+
+        function goNext() {
+            if (currentIndex < currentRoundQs.length - 1) {
+                currentIndex++;
+                loadQuestion();
+            } else {
+                evaluateRound();
+            }
+        }
+
+        function evaluateRound() {
+            let failedQs = currentRoundQs.filter(q => q.passed === false);
+
+            if (failedQs.length > 0) {
+                currentRoundQs = failedQs.sort(() => Math.random() - 0.5);
+                currentIndex = 0;
+                let roundNum = parseInt(document.getElementById('round-info').innerText.replace(/\D/g, '')) + 1;
+                document.getElementById('round-info').innerText = `الجولة (${roundNum}) - أسئلة تحتاج إعادة تركيز 🔄`;
+                loadQuestion();
+            } else {
+                document.getElementById('win-overlay').style.display = 'flex';
+                confetti({ particleCount: 350, spread: 120, origin: { y: 0.6 } });
+            }
+        }
+    </script>
+</body>
+
+</html>
